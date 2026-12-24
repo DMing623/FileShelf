@@ -81,6 +81,7 @@ function colList(pid) {
   return h('div', { class: pid == null ? '' : 'sub' }, kids.map(c => h('div', {}, h('a', { class: 'it' + (st.mode === 'col' && st.id === c.id ? ' active' : ''), href: '#/files/@col/' + c.id, onclick: () => toggleSide(false) }, icon('folder', 16), c.name, h('span', { class: 'n' }, c.count)), colList(c.id))));
 }
 
+const afterTag = () => { load(); refreshMeta('files').then(drawSide); };
 async function load() {
   st.loading = true; paint();
   try {
@@ -159,7 +160,7 @@ function drawSel() {
   const ents = selected(); const w = ents.every(e => isWritable(e.root));
   fill(selBar, h('span', { style: { padding: '0 6px', fontWeight: 600 } }, `已选 ${n}`),
     h('button', { class: 'btn sm', onclick: () => { st.entries.forEach(e => st.sel.add(key(e))); paint(); } }, '全选'),
-    h('button', { class: 'btn sm', onclick: () => tagDialog(ents, load) }, icon('tag', 14), '标签/分类'),
+    h('button', { class: 'btn sm', onclick: () => tagDialog(ents, afterTag) }, icon('tag', 14), '标签/分类'),
     h('button', { class: 'btn sm', onclick: () => moveDialog(ents, true) }, icon('copy', 14), '复制'),
     w && h('button', { class: 'btn sm', onclick: () => moveDialog(ents, false) }, icon('move', 14), '移动'),
     w && h('button', { class: 'btn sm danger', onclick: () => del(ents) }, icon('trash', 14), '删除'),
@@ -173,7 +174,7 @@ function entryMenu(anchor, e, x, y) {
     { label: e.is_dir ? '打开' : '预览', icon: 'eye', onclick: () => openEntry(e) },
     !e.is_dir && { label: '下载', icon: 'download', onclick: () => dl(e) },
     { label: '分享链接…', icon: 'share', onclick: () => shareDialog(e) },
-    { label: '标签与分类…', icon: 'tag', onclick: () => tagDialog([e], load) },
+    { label: '标签与分类…', icon: 'tag', onclick: () => tagDialog([e], afterTag) },
     ['txt', 'epub', 'pdf'].includes(ext) && !e.is_dir && { label: e.book ? '在阅读器中打开' : '加入书架', icon: 'reader', onclick: async () => { try { await api('/books/add', { method: 'POST', body: { root: e.root, path: e.path } }); toast('已加入书架', 'ok'); location.hash = '#/reader'; } catch (er) { toast(er.message, 'err'); } } },
     (st.mode !== 'dir' || st.q) && { label: '打开所在目录', icon: 'folder', onclick: () => go(e.root, parentp(e.path)) },
     '-',

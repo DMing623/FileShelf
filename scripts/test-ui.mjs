@@ -31,7 +31,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 const errors = [];
 async function newPage(opts = {}) { const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, ...opts }); const p = await ctx.newPage(); p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); }); p.on('requestfailed', r => errors.push('requestfailed: ' + r.url())); return p; }
 const shot = (p, n) => p.screenshot({ path: join(SHOTS, n + '.png') });
-const page = await newPage();
+const page = await newPage(); page.setDefaultTimeout(10000);
 
 t('登录页与登录', async () => {
   await page.goto(base + '/'); await page.waitForSelector('.login'); await shot(page, '01-login');
@@ -73,7 +73,7 @@ t('笔记:新建、Markdown + LaTeX 渲染、自动保存、双链', async () =>
   await page.click('.nside .chip:has-text("标签")'); await page.click('.ctx-item:has-text("学习")'); await page.waitForSelector('.nside .tree-it:has-text("数学笔记")');
 });
 t('笔记:日记与搜索', async () => {
-  await page.click('.nside .icon-btn[title="今日日记"]'); await page.waitForSelector('textarea.md'); const today = await page.inputValue('.etitle input'); assert(/^\d{4}-\d{2}-\d{2}$/.test(today), today);
+  await page.click('.nside .icon-btn[title="今日日记"]'); await page.waitForFunction(() => /^\d{4}-\d{2}-\d{2}$/.test(document.querySelector('.etitle input').value), null, { timeout: 8000 });
   await page.fill('.nside input[placeholder*="搜索"]', 'mc^2'); await page.waitForSelector('.nside .tree-it:has-text("数学笔记")');
 });
 t('阅读器:书架、TXT 滚动翻页、目录、设置、进度记忆', async () => {
