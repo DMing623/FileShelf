@@ -1,0 +1,21 @@
+{
+  "name": "FileShelf",
+  "short_name": "FileShelf",
+  "description": "个人文件、笔记与阅读书架",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#4f46e5",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ],
+  "shortcuts": [
+    {"name": "笔记", "url": "/#/notes", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "阅读", "url": "/#/reader", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

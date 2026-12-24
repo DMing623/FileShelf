@@ -1,0 +1,6 @@
+target
+.git
+data
+*.log
+scripts
+node_modules

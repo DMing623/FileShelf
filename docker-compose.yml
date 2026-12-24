@@ -1,0 +1,30 @@
+# FileShelf 部署示例:  cp .env.example .env && docker compose up -d
+services:
+  fileshelf:
+    image: ghcr.io/dming623/fileshelf:latest
+    container_name: fileshelf
+    restart: unless-stopped
+    # 以普通用户运行;./data 需要对该用户可写:  mkdir -p data && chown -R 1000:1000 data
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "${FILESHELF_BIND_ADDR:-127.0.0.1}:${FILESHELF_PORT:-8080}:8080"   # 默认只监听本机,由反向代理 / Cloudflare 对外
+    environment:
+      FILESHELF_PASSWORD: "${FILESHELF_PASSWORD:?请在 .env 中设置 FILESHELF_PASSWORD}"
+      FILESHELF_MOUNTS: "${FILESHELF_MOUNTS:-}"            # 例: photos=/mnt/photos:ro;docs=/mnt/docs:rw
+      FILESHELF_TRUST_PROXY: "${FILESHELF_TRUST_PROXY:-0}"  # 放在反向代理后面时设为 1
+      FILESHELF_COOKIE_SECURE: "${FILESHELF_COOKIE_SECURE:-0}"  # 走 HTTPS 时设为 1
+      FILESHELF_MAX_UPLOAD_MB: "${FILESHELF_MAX_UPLOAD_MB:-0}"
+      FILESHELF_CHUNK_MB: "${FILESHELF_CHUNK_MB:-8}"
+    volumes:
+      - ./data:/data                       # 上传文件、笔记、书籍、数据库都在这里
+      # 需要浏览/操作的其它目录(默认建议只读 :ro,与上面的 FILESHELF_MOUNTS 对应):
+      # - /srv/photos:/mnt/photos:ro
+    # ---- 安全隔离 ----
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 1g
