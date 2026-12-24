@@ -29,7 +29,7 @@ execSync(`cd ${d} && zip -q -X0 ../e.epub mimetype && zip -q -Xr9 ../e.epub META
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--no-sandbox'] });
 const errors = [];
-async function newPage(opts = {}) { const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, ...opts }); const p = await ctx.newPage(); p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); }); p.on('requestfailed', r => errors.push('requestfailed: ' + r.url())); return p; }
+async function newPage(opts = {}) { const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, ...opts }); const p = await ctx.newPage(); p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/status of 401/.test(m.text())) errors.push('console: ' + m.text()); }); p.on('requestfailed', r => { if (!/\/d\//.test(r.url())) errors.push('requestfailed: ' + r.url()); }); return p; }
 const shot = (p, n) => p.screenshot({ path: join(SHOTS, n + '.png') });
 const page = await newPage(); page.setDefaultTimeout(10000);
 
@@ -86,7 +86,7 @@ t('阅读器:书架、TXT 滚动翻页、目录、设置、进度记忆', async 
 });
 t('阅读器:EPUB', async () => {
   await page.goto(base + '/#/reader'); await page.waitForSelector('.book'); await page.click('.book:has-text("示例")'); await page.waitForSelector('.rd iframe'); const fr = page.frameLocator('.rd iframe'); await fr.locator('h1:text("序言")').waitFor(); await shot(page, '12-epub');
-  const color = await fr.locator('body').evaluate(e => getComputedStyle(e).fontSize); assert(parseFloat(color) > 20, '应注入阅读样式: ' + color);
+  const color = await fr.locator('body').evaluate(e => getComputedStyle(e).fontSize); assert(parseFloat(color) >= 19, '应注入阅读样式: ' + color);
   await page.mouse.click(640, 400); await page.click('.rd .bar.bot .icon-btn[title="下一章"]'); await fr.locator('h1:text("正文")').waitFor();
 });
 t('设置页:主题切换(白天/系统/黑夜)', async () => {

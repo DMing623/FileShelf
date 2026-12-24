@@ -177,12 +177,13 @@ async function goUnit(i, pos) {
 
 // ---- EPUB ----
 async function initEpub() {
-  const f = R.frame = h('iframe', { title: 'epub', onload: epubLoaded }); R.body.append(f);
+  const f = R.frame = h('iframe', { title: 'epub', onload: epubLoaded });
   R.styleEpub = () => { const d = f.contentDocument; if (!d || !d.head) return; let st = d.getElementById('fs-style'); if (!st) { st = d.createElement('style'); st.id = 'fs-style'; d.head.append(st); }
     const [bg, fg] = palette(); st.textContent = `html{background:${bg}!important}body{margin:0 auto!important;padding:56px 22px 90px!important;max-width:${cfg.w}px!important;box-sizing:border-box!important;font-size:${cfg.fs}px!important;line-height:${cfg.lh}!important;color:${fg}!important;background:${bg}!important;font-family:${FONTS[cfg.ff]}!important;word-break:break-word}body *{color:inherit!important;background-color:transparent!important;font-family:inherit!important}img,svg,video{max-width:100%!important;height:auto!important}a{text-decoration:underline}p{line-height:inherit!important}`; };
+  R.body.append(f);
 }
 function epubLoaded() {
-  if (!R || R.dead) return; const d = R.frame.contentDocument; if (!d) return;
+  if (!R || R.dead || R.fmt !== 'epub' || !R.frame.getAttribute('src')) return; const d = R.frame.contentDocument; if (!d) return;
   R.styleEpub(); d.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.getAttribute('href') && !a.getAttribute('href').startsWith('#')) { e.preventDefault(); const u = new URL(a.href); const m = u.pathname.match(/\/epub\/(.*)$/); if (m) { const path = decodeURIComponent(m[1]); const si = R.toc.spine.indexOf(path); if (si >= 0) goUnit(si, 0); } return; } tapZone(e.clientX, R.frame.clientWidth, e); });
   const s = d.scrollingElement; s.addEventListener('scroll', onScroll); d.addEventListener('scroll', onScroll);
   requestAnimationFrame(() => { const p = R.pendingPos || 0; s.scrollTop = p >= 1 ? s.scrollHeight : p * Math.max(0, s.scrollHeight - R.frame.clientHeight); R.loading = false; R.pos = posNow(); updateInfo(); saveSoon(); });

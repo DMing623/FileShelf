@@ -50,7 +50,7 @@ export function add(files, root, dir) {
   for (const f of files) {
     const rel = f.webkitRelativePath || ''; let d = dir, name = f.name;
     if (rel.includes('/')) { const parts = rel.split('/'); name = parts.pop(); d = [dir, ...parts].filter(Boolean).join('/'); }
-    items.push({ id: ++seq, file: f, root, dir: d, name, size: f.size, sent: 0, state: 'wait' });
+    items.push({ id: ++seq, file: f, root, dir: d, rel: rel.includes('/'), name, size: f.size, sent: 0, state: 'wait' });
   }
   render(); pump();
 }
@@ -76,7 +76,7 @@ function putChunk(it, uid, idx, blob) {
 
 async function run(it) {
   try {
-    if (it.dir) await ensureDir(it.root, it.dir);
+    if (it.rel && it.dir) await ensureDir(it.root, it.dir); // 仅文件夹上传时需要先建目录
     const init = await api('/upload/init', { method: 'POST', body: { root: it.root, dir: it.dir, name: it.name, size: it.size } });
     it.uid = init.id; const cs = init.chunk_size; const have = new Set(init.received);
     it.sent = 0; have.forEach(i => { it.sent += Math.min(cs, it.size - i * cs); });
