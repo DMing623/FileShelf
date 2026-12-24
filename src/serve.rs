@@ -45,7 +45,8 @@ pub fn starts_at_zero(h: &HeaderMap) -> bool {
     }
 }
 
-pub struct Opts<'a> { pub name: &'a str, pub attachment: bool, pub speed_kbps: Option<u64> }
+pub type OnSent = std::sync::Arc<dyn Fn(u64) + Send + Sync>;
+pub struct Opts<'a> { pub name: &'a str, pub attachment: bool, pub speed_kbps: Option<u64>, pub on_sent: Option<OnSent> }
 
 pub async fn serve_file(path: &Path, req_headers: &HeaderMap, o: Opts<'_>, head_only: bool) -> Res<Response> {
     let md = tokio::fs::metadata(path).await?;
@@ -74,8 +75,8 @@ pub async fn serve_file(path: &Path, req_headers: &HeaderMap, o: Opts<'_>, head_
     if start > 0 { f.seek(std::io::SeekFrom::Start(start)).await?; }
     let rate = o.speed_kbps.filter(|v| *v > 0).map(|k| k * 1024);
     let chunk = match rate { Some(r) => (r / 10).clamp(2048, 65536) as usize, None => 65536 };
-    struct St { f: tokio::fs::File, left: u64, chunk: usize, rate: Option<u64>, t0: Instant, sent: u64 }
-    let st = St { f, left: size, chunk, rate, t0: Instant::now(), sent: 0 };
+    struct St { f: tokio::fs::File, left: u64, chunk: usize, rate: Option<u64>, t0: Instant, sent: u64, cb: Option<OnSent> }
+    let st = St { f, left: size, chunk, rate, t0: Instant::now(), sent: 0, cb: o.on_sent.clone() };
     let s = stream::unfold(st, |mut st| async move {
         if st.left == 0 { return None; }
         let n = (st.chunk as u64).min(st.left) as usize;
@@ -85,6 +86,7 @@ pub async fn serve_file(path: &Path, req_headers: &HeaderMap, o: Opts<'_>, head_
             Ok(k) => {
                 buf.truncate(k);
                 st.left -= k as u64; st.sent += k as u64;
+                if let Some(cb) = &st.cb { cb(k as u64); }
                 if let Some(r) = st.rate {
                     let target = Duration::from_secs_f64(st.sent as f64 / r as f64);
                     let el = st.t0.elapsed();
