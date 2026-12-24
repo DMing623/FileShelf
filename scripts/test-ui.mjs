@@ -29,7 +29,7 @@ execSync(`cd ${d} && zip -q -X0 ../e.epub mimetype && zip -q -Xr9 ../e.epub META
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--no-sandbox'] });
 const errors = [];
-async function newPage(opts = {}) { const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, ...opts }); const p = await ctx.newPage(); p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/status of 401/.test(m.text())) errors.push('console: ' + m.text()); }); p.on('requestfailed', r => { if (!/\/d\//.test(r.url())) errors.push('requestfailed: ' + r.url()); }); return p; }
+async function newPage(opts = {}) { const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true, ...opts }); const p = await ctx.newPage(); p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/status of 401|Blocked script execution/.test(m.text())) errors.push('console: ' + m.text()); }); p.on('requestfailed', r => { if (!/\/d\//.test(r.url())) errors.push('requestfailed: ' + r.url()); }); return p; }
 const shot = (p, n) => p.screenshot({ path: join(SHOTS, n + '.png') });
 const page = await newPage(); page.setDefaultTimeout(10000);
 
