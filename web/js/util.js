@@ -18,6 +18,13 @@ export function h(tag, props, ...kids) {
   return el;
 }
 
+/** 清空并填充:与 h() 一样接受数组/null/false(原生 replaceChildren 会把它们当字符串) */
+export function fill(el, ...kids) {
+  el.replaceChildren();
+  const add = (c) => { if (c == null || c === false) return; if (Array.isArray(c)) c.forEach(add); else el.append(c.nodeType ? c : document.createTextNode(String(c))); };
+  kids.forEach(add); return el;
+}
+
 const P = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',

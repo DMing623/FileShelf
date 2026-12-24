@@ -1,5 +1,5 @@
 // 文件页:浏览/搜索/上传/预览/重命名/移动复制/删除/分享/标签分类
-import { $, h, icon, api, rawUrl, toast, modal, ask, confirmBox, menu, fmtSize, fmtTime, fmtDateTime, kindOf, isText, tagColor, debounce, copyText } from './util.js';
+import { $, h, icon, fill, api, rawUrl, toast, modal, ask, confirmBox, menu, fmtSize, fmtTime, fmtDateTime, kindOf, isText, tagColor, debounce, copyText } from './util.js';
 import { store, refreshMeta, tagById, colById, colTree, colPath } from './store.js';
 import * as uploader from './upload.js';
 import { tagDialog } from './tagdlg.js';
@@ -68,7 +68,7 @@ function upMenu(anchor) {
 }
 
 function drawSide() {
-  sideEl.replaceChildren(
+  fill(sideEl,
     h('h4', {}, '位置'),
     store.session.roots.map(r => h('a', { class: 'it' + (st.mode === 'dir' && st.root === r.name ? ' active' : ''), href: '#/files/' + r.name, onclick: () => toggleSide(false) }, icon(r.kind === 'mount' ? 'folder' : 'files', 18), r.label, !r.writable && h('span', { class: 'n' }, '只读'))),
     h('h4', {}, '分类'),
@@ -116,7 +116,7 @@ function paint() {
   const arr = sorted();
   if (!arr.length) listEl.append(h('div', { class: 'empty' }, icon('folder', 44), h('p', {}, st.q ? '没有匹配的文件' : st.mode === 'dir' ? '这里还是空的' : '没有内容'), st.mode === 'dir' && st.writable && !st.q ? h('button', { class: 'btn primary', onclick: (e) => upMenu(e.currentTarget) }, '上传文件') : null));
   else if (prefs.view === 'grid') listEl.append(h('div', { class: 'grid' }, arr.map(gcard)));
-  else listEl.append(arr.map(row));
+  else arr.forEach(e => listEl.append(row(e)));
   drawSel();
 }
 
@@ -157,7 +157,7 @@ function gcard(e) {
 function drawSel() {
   const n = st.sel.size; selBar.classList.toggle('hidden', !n); if (!n) return;
   const ents = selected(); const w = ents.every(e => isWritable(e.root));
-  selBar.replaceChildren(h('span', { style: { padding: '0 6px', fontWeight: 600 } }, `已选 ${n}`),
+  fill(selBar, h('span', { style: { padding: '0 6px', fontWeight: 600 } }, `已选 ${n}`),
     h('button', { class: 'btn sm', onclick: () => { st.entries.forEach(e => st.sel.add(key(e))); paint(); } }, '全选'),
     h('button', { class: 'btn sm', onclick: () => tagDialog(ents, load) }, icon('tag', 14), '标签/分类'),
     h('button', { class: 'btn sm', onclick: () => moveDialog(ents, true) }, icon('copy', 14), '复制'),

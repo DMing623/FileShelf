@@ -1,5 +1,5 @@
 // 阅读页:书架(标签/分类/进度) + 阅读器(TXT/EPUB 滚动阅读,PDF 用 pdf.js);点击左右区域翻页、中间呼出菜单,类似 Legado
-import { $, h, icon, api, rawUrl, toast, menu, confirmBox, debounce, loadScript, fmtTime } from './util.js';
+import { $, h, icon, fill, api, rawUrl, toast, menu, confirmBox, debounce, loadScript, fmtTime } from './util.js';
 import { store, refreshMeta, tagById, colById, colPath, colDescendants } from './store.js';
 import { tagDialog } from './tagdlg.js';
 import * as uploader from './upload.js';
@@ -32,7 +32,7 @@ async function load() {
   drawFilters(); draw();
 }
 function drawFilters() {
-  S.filters.replaceChildren(
+  fill(S.filters,
     h('button', { class: 'chip ghost' + (S.ftag ? ' on' : ''), onclick: (e) => menu(e.currentTarget, [{ label: '全部标签', onclick: () => { S.ftag = null; drawFilters(); draw(); } }, '-', ...store.tags.map(t => ({ label: `${t.name} (${t.count})`, onclick: () => { S.ftag = t.id; drawFilters(); draw(); } }))]) }, S.ftag ? '# ' + tagById(S.ftag)?.name : '# 标签 ▾'),
     h('button', { class: 'chip ghost' + (S.fcol ? ' on' : ''), onclick: (e) => menu(e.currentTarget, [{ label: '全部分类', onclick: () => { S.fcol = null; drawFilters(); draw(); } }, '-', ...store.cols.map(c => ({ label: `${colPath(c.id)} (${c.count})`, onclick: () => { S.fcol = c.id; drawFilters(); draw(); } }))]) }, S.fcol ? '📁 ' + (colById(S.fcol) ? colPath(S.fcol) : '') : '📁 分类 ▾'),
     ['', 'epub', 'txt', 'pdf'].map(f => h('button', { class: 'chip ghost' + (S.fmt === f ? ' on' : ''), onclick: () => { S.fmt = f; drawFilters(); draw(); } }, f ? f.toUpperCase() : '全部格式')));
