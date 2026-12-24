@@ -11,6 +11,8 @@ pub struct AppState {
     pub cfg: Config,
     pub roots: Vec<Root>,
     pub db: Mutex<Connection>,
+    /// 带下载次数上限的分享:key="token:ip" → (剩余可断点续传字节数, 记录时间)
+    pub grants: Mutex<HashMap<String, (i64, Instant)>>,
     pub login_fail: Mutex<HashMap<String, (u32, Instant)>>,
     pub txt_cache: Mutex<Vec<(i64, i64, Arc<crate::books::TxtBook>)>>,
     pub tmp_dir: std::path::PathBuf,

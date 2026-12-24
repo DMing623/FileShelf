@@ -304,15 +304,16 @@ pub async fn epub_res(State(s): State<S>, Path((id, path)): Path<(i64, String)>)
 
 pub async fn cover(State(s): State<S>, Path(id): Path<i64>) -> Res<Response> {
     let (_r, _p, full, fmt) = book_item(&s, id)?;
-    if fmt != "epub" { return Err(AppError::not_found("无封面")); }
-    let (name, bytes) = tokio::task::spawn_blocking(move || -> Res<(String, Vec<u8>)> {
+    let none = || Response::builder().status(StatusCode::NO_CONTENT).body(Body::empty()).unwrap();
+    if fmt != "epub" { return Ok(none()); }
+    // 没有封面返回 204(而不是 404),避免浏览器控制台出现错误噪音
+    let found = tokio::task::spawn_blocking(move || -> Res<Option<(String, Vec<u8>)>> {
         let e = parse_epub(&full)?;
-        let c = e.cover.ok_or_else(|| AppError::not_found("无封面"))?;
+        let Some(c) = e.cover else { return Ok(None) };
         let mut z = zip::ZipArchive::new(std::fs::File::open(&full)?).map_err(|_| AppError::bad("不是有效的 EPUB"))?;
-        let b = read_entry(&mut z, &c).ok_or_else(|| AppError::not_found("无封面"))?;
-        Ok((c, b))
+        Ok(read_entry(&mut z, &c).map(|b| (c, b)))
     }).await??;
-    epub_response(bytes, &name, true)
+    match found { Some((name, bytes)) => epub_response(bytes, &name, true), None => Ok(none()) }
 }
 
 pub async fn progress_get(State(s): State<S>, Path(id): Path<i64>) -> Res<Json<Value>> {

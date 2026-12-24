@@ -133,7 +133,7 @@ t('阅读器:EPUB 目录/章节/封面/脚本隔离', async () => {
   const b = (await c.get('/api/books')).json.books.find(x => x.name === 't.epub'); assert(b); const toc = await c.get(`/api/books/${b.id}/toc`);
   eq(toc.json.title, '测试书'); eq(toc.json.chapters.map(x => x.title), ['开篇', '终章']); eq(toc.json.spine, ['OEBPS/c1.xhtml', 'OEBPS/c2.xhtml']);
   const r = await c.get(`/api/books/${b.id}/epub/OEBPS/c1.xhtml`); eq(r.status, 200); assert(r.headers.get('content-type').startsWith('text/html')); assert(r.headers.get('content-security-policy').includes('sandbox'), 'EPUB 内容必须沙箱化');
-  eq((await c.get(`/api/books/${b.id}/cover`)).status, 200); eq((await c.get(`/api/books/${b.id}/epub/OEBPS/nope.xhtml`)).status, 404); eq((await c.get(`/api/books/${b.id}/epub/..%2f..%2fetc%2fpasswd`)).status, 404);
+  eq((await c.get(`/api/books/${b.id}/cover`)).status, 200); const gb = (await c.get('/api/books')).json.books.find(x => x.name === 'gbk.txt'); eq((await c.get(`/api/books/${gb.id}/cover`)).status, 204, '无封面返回 204'); eq((await c.get(`/api/books/${b.id}/epub/OEBPS/nope.xhtml`)).status, 404); eq((await c.get(`/api/books/${b.id}/epub/..%2f..%2fetc%2fpasswd`)).status, 404);
 });
 t('分享:密钥 / 次数 / 过期 / 限速 / Range 绕过', async () => {
   await c.put('/api/upload/direct?root=files&dir=&name=share.bin', mk(64 * 1024));

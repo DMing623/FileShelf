@@ -1,5 +1,5 @@
 // 阅读页:书架(标签/分类/进度) + 阅读器(TXT/EPUB 滚动阅读,PDF 用 pdf.js);点击左右区域翻页、中间呼出菜单,类似 Legado
-import { $, h, icon, api, rawUrl, toast, menu, confirmBox, debounce, loadScript, fmtTime } from './util.js';
+import { $, h, icon, fill, api, rawUrl, toast, menu, confirmBox, debounce, loadScript, fmtTime } from './util.js';
 import { store, refreshMeta, tagById, colById, colPath, colDescendants } from './store.js';
 import { tagDialog } from './tagdlg.js';
 import * as uploader from './upload.js';
@@ -32,7 +32,7 @@ async function load() {
   drawFilters(); draw();
 }
 function drawFilters() {
-  S.filters.replaceChildren(
+  fill(S.filters,
     h('button', { class: 'chip ghost' + (S.ftag ? ' on' : ''), onclick: (e) => menu(e.currentTarget, [{ label: '全部标签', onclick: () => { S.ftag = null; drawFilters(); draw(); } }, '-', ...store.tags.map(t => ({ label: `${t.name} (${t.count})`, onclick: () => { S.ftag = t.id; drawFilters(); draw(); } }))]) }, S.ftag ? '# ' + tagById(S.ftag)?.name : '# 标签 ▾'),
     h('button', { class: 'chip ghost' + (S.fcol ? ' on' : ''), onclick: (e) => menu(e.currentTarget, [{ label: '全部分类', onclick: () => { S.fcol = null; drawFilters(); draw(); } }, '-', ...store.cols.map(c => ({ label: `${colPath(c.id)} (${c.count})`, onclick: () => { S.fcol = c.id; drawFilters(); draw(); } }))]) }, S.fcol ? '📁 ' + (colById(S.fcol) ? colPath(S.fcol) : '') : '📁 分类 ▾'),
     ['', 'epub', 'txt', 'pdf'].map(f => h('button', { class: 'chip ghost' + (S.fmt === f ? ' on' : ''), onclick: () => { S.fmt = f; drawFilters(); draw(); } }, f ? f.toUpperCase() : '全部格式')));
@@ -177,12 +177,13 @@ async function goUnit(i, pos) {
 
 // ---- EPUB ----
 async function initEpub() {
-  const f = R.frame = h('iframe', { title: 'epub', onload: epubLoaded }); R.body.append(f);
+  const f = R.frame = h('iframe', { title: 'epub', onload: epubLoaded });
   R.styleEpub = () => { const d = f.contentDocument; if (!d || !d.head) return; let st = d.getElementById('fs-style'); if (!st) { st = d.createElement('style'); st.id = 'fs-style'; d.head.append(st); }
     const [bg, fg] = palette(); st.textContent = `html{background:${bg}!important}body{margin:0 auto!important;padding:56px 22px 90px!important;max-width:${cfg.w}px!important;box-sizing:border-box!important;font-size:${cfg.fs}px!important;line-height:${cfg.lh}!important;color:${fg}!important;background:${bg}!important;font-family:${FONTS[cfg.ff]}!important;word-break:break-word}body *{color:inherit!important;background-color:transparent!important;font-family:inherit!important}img,svg,video{max-width:100%!important;height:auto!important}a{text-decoration:underline}p{line-height:inherit!important}`; };
+  R.body.append(f);
 }
 function epubLoaded() {
-  if (!R || R.dead) return; const d = R.frame.contentDocument; if (!d) return;
+  if (!R || R.dead || R.fmt !== 'epub' || !R.frame.getAttribute('src')) return; const d = R.frame.contentDocument; if (!d) return;
   R.styleEpub(); d.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.getAttribute('href') && !a.getAttribute('href').startsWith('#')) { e.preventDefault(); const u = new URL(a.href); const m = u.pathname.match(/\/epub\/(.*)$/); if (m) { const path = decodeURIComponent(m[1]); const si = R.toc.spine.indexOf(path); if (si >= 0) goUnit(si, 0); } return; } tapZone(e.clientX, R.frame.clientWidth, e); });
   const s = d.scrollingElement; s.addEventListener('scroll', onScroll); d.addEventListener('scroll', onScroll);
   requestAnimationFrame(() => { const p = R.pendingPos || 0; s.scrollTop = p >= 1 ? s.scrollHeight : p * Math.max(0, s.scrollHeight - R.frame.clientHeight); R.loading = false; R.pos = posNow(); updateInfo(); saveSoon(); });

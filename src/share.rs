@@ -169,17 +169,27 @@ async fn download_inner(s: S, peer: SocketAddr, method: Method, headers: HeaderM
     if !md.is_file() { return Err(AppError::bad("不是文件")); }
 
     let head = method == Method::HEAD;
-    if !head {
-        let grant = format!("grant:{token}:{ip}");
+    let mut on_sent: Option<crate::serve::OnSent> = None;
+    if !head && sh.max.is_some() {
+        // 带次数上限的分享:每次「从头开始」的请求计 1 次并获得等同文件大小的续传额度;
+        // 非从头的 Range 请求必须有剩余额度,且按实际发送字节扣减,防止用 Range 绕过次数限制。
+        let gk = format!("{token}:{ip}");
         if starts_at_zero(&headers) {
             let changed = s.db().execute("UPDATE shares SET downloads=downloads+1 WHERE token=?1 AND (max_downloads IS NULL OR downloads<max_downloads)", [&token])?;
             if changed == 0 { return Err(AppError(StatusCode::GONE, "下载次数已用完".into())); }
-            s.login_fail.lock().unwrap_or_else(|e| e.into_inner()).insert(grant, (0, Instant::now()));
-        } else if sh.max.is_some() {
-            // 带上限的分享:断点续传只允许在“已计数的起始请求”之后 1 小时内,防止用 Range 绕过次数限制
-            let ok = s.login_fail.lock().unwrap_or_else(|e| e.into_inner()).get(&grant).map(|(_, t)| t.elapsed() < Duration::from_secs(3600)).unwrap_or(false);
-            if !ok { return Err(AppError(StatusCode::FORBIDDEN, "请从头开始下载".into())); }
+            let mut g = s.grants.lock().unwrap_or_else(|e| e.into_inner());
+            g.retain(|_, (_, t)| t.elapsed() < Duration::from_secs(3600));
+            let e = g.entry(gk.clone()).or_insert((0, Instant::now()));
+            e.0 += md.len() as i64; e.1 = Instant::now();
+        } else {
+            let want = crate::serve::parse_range(&headers, md.len()).ok().flatten().map(|(a, b)| b - a + 1).unwrap_or(md.len()) as i64;
+            let ok = s.grants.lock().unwrap_or_else(|e| e.into_inner()).get(&gk).map(|(r, t)| *r >= want && t.elapsed() < Duration::from_secs(3600)).unwrap_or(false);
+            if !ok { return Err(AppError(StatusCode::FORBIDDEN, "下载次数限制:请从头开始下载".into())); }
         }
+        let s2 = s.clone();
+        on_sent = Some(std::sync::Arc::new(move |n: u64| { if let Some(e) = s2.grants.lock().unwrap_or_else(|e| e.into_inner()).get_mut(&gk) { e.0 -= n as i64; } }));
+    } else if !head && starts_at_zero(&headers) {
+        s.db().execute("UPDATE shares SET downloads=downloads+1 WHERE token=?1", [&token])?;
     }
-    serve_file(&full, &headers, Opts { name: &name, attachment: q.inline.is_none(), speed_kbps: sh.speed.map(|v| v as u64) }, head).await
+    serve_file(&full, &headers, Opts { name: &name, attachment: q.inline.is_none(), speed_kbps: sh.speed.map(|v| v as u64), on_sent }, head).await
 }

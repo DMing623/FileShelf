@@ -1,0 +1,25 @@
+name: 测试
+# 单元测试 + API 全链路测试 + 文档一致性检查;推送 main、PR、手动触发
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zip
+      - run: node scripts/check-docs.mjs
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - run: node scripts/test-api.mjs

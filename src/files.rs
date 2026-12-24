@@ -164,7 +164,7 @@ pub async fn raw(State(s): State<S>, headers: HeaderMap, Query(q): Query<PathQ>)
     let rel = norm(&q.path)?;
     let full = resolve(&root, &rel, true)?;
     let name = base_name(&rel).to_string();
-    serve_file(&full, &headers, Opts { name: &name, attachment: q.dl.is_some(), speed_kbps: None }, false).await
+    serve_file(&full, &headers, Opts { name: &name, attachment: q.dl.is_some(), speed_kbps: None, on_sent: None }, false).await
 }
 
 const MAX_TEXT: u64 = 8 * 1024 * 1024;

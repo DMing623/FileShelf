@@ -1,5 +1,5 @@
 // 笔记页:Markdown 明文存放在 data/notes;支持 KaTeX 数学公式、[[双链]]、标签与分类、全文搜索、自动保存、粘贴图片
-import { $, h, icon, api, rawUrl, toast, modal, ask, confirmBox, menu, fmtTime, tagColor, debounce, loadScript, loadCss, todayStr } from './util.js';
+import { $, h, icon, fill, api, rawUrl, toast, modal, ask, confirmBox, menu, fmtTime, tagColor, debounce, loadScript, loadCss, todayStr } from './util.js';
 import { store, refreshMeta, tagById, colById, colPath, colDescendants } from './store.js';
 import { tagDialog } from './tagdlg.js';
 import { shareDialog } from './files.js';
@@ -76,7 +76,7 @@ async function loadList() {
   drawFilters(); drawTree();
 }
 function drawFilters() {
-  el.filters.replaceChildren(
+  fill(el.filters,
     h('button', { class: 'chip ghost' + (S.ftag ? ' on' : ''), onclick: (e) => menu(e.currentTarget, store.tags.length ? [{ label: '全部标签', onclick: () => { S.ftag = null; drawFilters(); drawTree(); } }, '-', ...store.tags.map(t => ({ label: `${t.name} (${t.count})`, onclick: () => { S.ftag = t.id; drawFilters(); drawTree(); } }))] : [{ label: '还没有标签', onclick() { } }]) }, S.ftag ? '# ' + tagById(S.ftag)?.name : '# 标签 ▾'),
     h('button', { class: 'chip ghost' + (S.fcol ? ' on' : ''), onclick: (e) => menu(e.currentTarget, store.cols.length ? [{ label: '全部分类', onclick: () => { S.fcol = null; drawFilters(); drawTree(); } }, '-', ...store.cols.map(c => ({ label: `${colPath(c.id)} (${c.count})`, onclick: () => { S.fcol = c.id; drawFilters(); drawTree(); } }))] : [{ label: '还没有分类', onclick() { } }]) }, S.fcol ? '📁 ' + (colById(S.fcol) ? colPath(S.fcol) : '') : '📁 分类 ▾'));
 }
@@ -162,7 +162,7 @@ function closeNote() { flush(); S.cur = null; el.body.classList.add('hidden'); e
 function curEntry() { const n = S.notes.find(x => x.path === S.cur); return n ? { ...n } : { root: 'notes', path: S.cur, name: stem(S.cur) + '.md', tags: [], cols: [] }; }
 function drawTags() {
   const n = curEntry();
-  el.tags.replaceChildren(...(n.tags || []).map(id => tagById(id)).filter(Boolean).map(t => h('span', { class: 'chip', style: { background: tagColor(t.name, t.color) } }, '#' + t.name)),
+  fill(el.tags, ...(n.tags || []).map(id => tagById(id)).filter(Boolean).map(t => h('span', { class: 'chip', style: { background: tagColor(t.name, t.color) } }, '#' + t.name)),
     ...(n.cols || []).map(id => colById(id)).filter(Boolean).map(c => h('span', { class: 'chip ghost' }, '📁 ' + colPath(c.id))),
     !(n.tags?.length || n.cols?.length) && h('span', { class: 'muted', style: { fontSize: '13px', cursor: 'pointer' }, onclick: editTags }, '+ 添加标签 / 分类'));
 }

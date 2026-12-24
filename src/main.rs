@@ -56,7 +56,7 @@ async fn main() {
     for d in [&tmp_dir, &trash_dir] { std::fs::create_dir_all(d).expect("无法创建系统目录(检查 /data 的写权限)"); }
     let roots = build_roots(&cfg);
     let conn = db::open(&sys.join("fileshelf.db")).expect("打开数据库失败");
-    let state: S = Arc::new(AppState { cfg: cfg.clone(), roots, db: Mutex::new(conn), login_fail: Mutex::new(HashMap::new()), txt_cache: Mutex::new(vec![]), tmp_dir, trash_dir });
+    let state: S = Arc::new(AppState { cfg: cfg.clone(), roots, db: Mutex::new(conn), login_fail: Mutex::new(HashMap::new()), grants: Mutex::new(HashMap::new()), txt_cache: Mutex::new(vec![]), tmp_dir, trash_dir });
     auth::init_password(&state);
     upload::cleanup(&state);
     {
